@@ -1,44 +1,40 @@
-from models import Observation
+from fastapi import FastAPI
+from pydantic import BaseModel
+from environment import GridEnv
 
-class GridEnv:
+app = FastAPI()
 
-    def __init__(self):
-        self.reset()
+env = GridEnv()
 
-    def reset(self):
-        self.grid_size = 5
-        self.agent = [0, 0]
-        self.goal = [4, 4]
-        self.steps = 0
-        return self.state()
+class StepRequest(BaseModel):
+    move: str
 
-    def state(self):
-        return Observation(
-            agent_pos=self.agent,
-            goal_pos=self.goal,
-            grid_size=self.grid_size,
-            steps=self.steps
-        )
+@app.get("/")
+def home():
+    return {"message": "OpenEnv API running"}
 
-    def step(self, action):
-        move = action.move
+# ✅ CRITICAL FIX
+@app.post("/reset")
+def reset():
+    global env
+    env = GridEnv()
+    state = env.reset()
 
-        if move == "up":
-            self.agent[0] = max(0, self.agent[0] - 1)
-        elif move == "down":
-            self.agent[0] = min(4, self.agent[0] + 1)
-        elif move == "left":
-            self.agent[1] = max(0, self.agent[1] - 1)
-        elif move == "right":
-            self.agent[1] = min(4, self.agent[1] + 1)
+    return {
+        "observation": state.model_dump()   # MUST be wrapped
+    }
 
-        self.steps += 1
+# ✅ CRITICAL FIX
+@app.post("/step")
+def step(action: StepRequest):
+    state, reward, done, _ = env.step(action)
 
-        reward = -1
-        done = False
+    return {
+        "observation": state.model_dump(),
+        "reward": reward,
+        "done": done
+    }
 
-        if self.agent == self.goal:
-            reward = 10
-            done = True
-
-        return self.state(), reward, done, {}
+@app.get("/state")
+def state():
+    return env.state().model_dump()
