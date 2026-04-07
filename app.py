@@ -11,19 +11,26 @@ class StepRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "OpenEnv API running 🚀"}
+    return {"message": "OpenEnv API running"}
 
+# ✅ FIXED RESET
 @app.post("/reset")
 def reset():
     global env
     env = GridEnv()
-    return env.reset().model_dump()
+    state = env.reset()
 
+    return {
+        "observation": state.model_dump()   # IMPORTANT
+    }
+
+# ✅ FIXED STEP
 @app.post("/step")
 def step(action: StepRequest):
     state, reward, done, _ = env.step(action)
+
     return {
-        "observation": state.model_dump(),  # IMPORTANT
+        "observation": state.model_dump(),
         "reward": reward,
         "done": done
     }
