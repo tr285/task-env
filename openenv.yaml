@@ -1,0 +1,15 @@
+name: grid-game-openenv
+
+observation:
+  type: Observation
+
+action:
+  type: Action
+
+reward:
+  type: float
+
+tasks:
+  - easy
+  - medium
+  - hard
